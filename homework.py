@@ -1,15 +1,14 @@
+import logging
 import os
 import sys
 import time
 from http import HTTPStatus
-import logging
 from json.decoder import JSONDecodeError
-from exceptions import EmptyResponseFromApiError
 
 import requests
 import telegram
-
 from dotenv import load_dotenv
+from exceptions import EmptyResponseFromApiError
 
 load_dotenv()
 
@@ -168,8 +167,10 @@ def main():
 if __name__ == '__main__':
     logging.basicConfig(
         level=logging.DEBUG,
-        filename='main.log',
         filemode='w',
         format='%(asctime)s, %(levelname)s, %(message)s'
     )
+    logger = logging.getLogger(__name__)
+    handler = logging.StreamHandler(stream=sys.stdout)
+    logger.addHandler(handler)
     main()
