@@ -112,13 +112,14 @@ def check_response(response):
     if 'homeworks' not in response:
         logging.error('Пришёл пустой ответ от API')
         raise KeyError
-    return homeworks[0]
+    else:
+        return homeworks[0]
 
 
 def parse_status(homework):
     """Извлекает статус домашней работы."""
     status = homework.get('status')
-    if homework.get('homework_name') not in homework:
+    if 'homework_name' not in homework:
         logging.error('В ответе API домашнего задания нет ключа homework_name')
         raise KeyError
     if status not in homework:
