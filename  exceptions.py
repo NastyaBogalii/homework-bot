@@ -1,2 +1,0 @@
-class EmptyResponseFromApiError(Exception):
-    pass

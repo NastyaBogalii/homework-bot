@@ -8,7 +8,6 @@ from json.decoder import JSONDecodeError
 import requests
 from telebot import TeleBot
 from dotenv import load_dotenv
-from exceptions import EmptyResponseFromApiError
 
 load_dotenv()
 
@@ -109,7 +108,7 @@ def check_response(response):
         raise TypeError
     if 'homeworks' not in response:
         logging.error('Пришёл пустой ответ от API')
-        raise EmptyResponseFromApiError
+        raise KeyError
     if not isinstance(homeworks, list):
         logging.error('В ответе API под ключом homeworks - тип данных не list')
         raise TypeError
