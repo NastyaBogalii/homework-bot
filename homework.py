@@ -37,7 +37,7 @@ def check_tokens():
     }
     all_variables = True
 
-    for name, variable in variables:
+    for name, variable in variables.items():
         if variable:
             logging.debug(
                 f'Переменная окружения {name} = {variable} поступила корректно'
@@ -139,10 +139,6 @@ def main():
     """Основная логика работы бота."""
     bot = TeleBot(token=TELEGRAM_TOKEN)
     timestamp = int(time.time())
-
-    if not check_tokens():
-        logging.critical('Отсутствуют обязательные переменные окружения')
-        sys.exit()
 
     while True:
         try:
