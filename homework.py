@@ -112,26 +112,24 @@ def check_response(response):
     if 'homeworks' not in response:
         logging.error('Пришёл пустой ответ от API')
         raise KeyError
-    if len(homeworks) == 0:
-        logging.debug('Обновления статуса домашней работы нет')
-        pass
     return homeworks[0]
 
 
 def parse_status(homework):
     """Извлекает статус домашней работы."""
+    status = homework.get('status')
     if homework.get('homework_name') not in homework:
         logging.error('В ответе API домашнего задания нет ключа homework_name')
         raise KeyError
-    if homework.get('status') not in homework:
+    if status not in homework:
         logging.error('В ответе API домашнего задания нет ключа status')
         raise KeyError
-    if homework.get('status') not in HOMEWORK_VERDICTS:
+    if status not in HOMEWORK_VERDICTS:
         logging.error(
             f'Неожиданное принятое значение: {homework.get('status')}')
         raise ValueError
     homework_name = homework.get('homework_name')
-    verdict = HOMEWORK_VERDICTS.get(homework.get('status'))
+    verdict = HOMEWORK_VERDICTS.get(status)
     return f'Изменился статус проверки работы "{homework_name}". {verdict}'
 
 
