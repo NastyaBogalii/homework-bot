@@ -27,7 +27,7 @@ HOMEWORK_VERDICTS = {
     'rejected': 'Работа проверена: у ревьюера есть замечания.'
 }
 
-VARIABLES = [PRACTICUM_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_TOKEN]
+VARIABLES = ['PRACTICUM_TOKEN', 'TELEGRAM_CHAT_ID', 'TELEGRAM_TOKEN']
 
 CHANGE_STATUS_PHRASE = (
     'Изменился статус проверки работы "{homework_name}". {verdict}')
@@ -36,9 +36,9 @@ CHANGE_STATUS_PHRASE = (
 def check_tokens():
     """Проверка доступа переменных окружения."""
     missing_variables = []
-    for sometoken in VARIABLES:
-        if not globals()[sometoken]:
-            missing_variables.append(sometoken)
+    for token in VARIABLES:
+        if globals()[token] != token:
+            missing_variables.append(token)
 
     if missing_variables:
         logging.critical(
@@ -123,7 +123,9 @@ def parse_status(homework):
     if status not in HOMEWORK_VERDICTS:
         raise ValueError(
             f'Неожиданное принятое значение: {homework.get('status')}')
-    parameters = [homework.get('homework_name'), HOMEWORK_VERDICTS.get(status)]
+    homework_name = homework.get('homework_name')
+    verdict = HOMEWORK_VERDICTS.get(status)
+    parameters = [homework_name, verdict]
     return CHANGE_STATUS_PHRASE.format(*parameters)
 
 
