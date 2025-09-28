@@ -122,9 +122,11 @@ def parse_status(homework):
     if 'homework_name' not in homework:
         logging.error('В ответе API домашнего задания нет ключа homework_name')
         raise KeyError
-    if status not in homework:
+    if 'status' not in homework:
         logging.error('В ответе API домашнего задания нет ключа status')
         raise KeyError
+    if status is None:
+        logging.error('Статус домашней работы не найден в ответе API')
     if status not in HOMEWORK_VERDICTS:
         logging.error(
             f'Неожиданное принятое значение: {homework.get('status')}')
