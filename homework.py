@@ -3,10 +3,9 @@ import os
 import sys
 import time
 from http import HTTPStatus
-from json.decoder import JSONDecodeError
-
-from exceptions import EmptyResponseFromApi
 import requests
+
+from exceptions import NotOkStatusError
 from telebot import TeleBot
 from dotenv import load_dotenv
 
@@ -28,31 +27,27 @@ HOMEWORK_VERDICTS = {
     'rejected': 'Работа проверена: у ревьюера есть замечания.'
 }
 
+VARIABLES = [PRACTICUM_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_TOKEN]
+
+CHANGE_STATUS_PHRASE = (
+    'Изменился статус проверки работы "{homework_name}". {verdict}')
+
 
 def check_tokens():
     """Проверка доступа переменных окружения."""
-    variables = {
-        'PRACTICUM_TOKEN': PRACTICUM_TOKEN,
-        'TELEGRAM_TOKEN': TELEGRAM_TOKEN,
-        'TELEGRAM_CHAT_ID': TELEGRAM_CHAT_ID
-    }
-    all_variables = True
+    missing_variables = []
+    for variable in VARIABLES:
+        if not globals()[variable]:
+            missing_variables.append(variable)
 
-    for name, variable in variables.items():
-        if variable:
-            logging.debug(
-                f'Переменная окружения {name} = {variable} поступила корректно'
-            )
-        else:
-            logging.critical(
-                f'Отсутствует обязательная переменная окружения {name}'
-            )
-            all_variables = False
-
-    if not all_variables:
-        raise SystemExit(
+    if missing_variables:
+        logging.critical(
+            f'Отсутствуют обязательные переменные окружения: '
+            f'{", ".join(missing_variables)}'
+        )
+        raise Exception(
             'Программа принудительно остановила работу из-за отсутствия'
-            'обязательныз переменныз окружния'
+            'обязательных переменных окружния'
         )
 
 
@@ -62,8 +57,10 @@ def send_message(bot, message):
         logging.debug(f'Попытка отправки соoбщения: {message}')
         bot.send_message(TELEGRAM_CHAT_ID, message)
         logging.debug(f'Сообщение отправлено: {message}')
+        return True
     except Exception as error:
-        logging.error(f'Ошибка {error} при отправке сообщения: {message}')
+        logging.exception(f'Ошибка {error} при отправке сообщения: {message}')
+        return False
 
 
 def get_api_answer(timestamp):
@@ -82,75 +79,81 @@ def get_api_answer(timestamp):
     try:
         response = requests.get(**request_parametrs)
     except requests.RequestException:
-        logging.error('При запросе к API возникает исключение.')
         raise ConnectionError(
-            'Сбой в работе программы: Во время подключения к эндпоинту {url} '
-            'произошла непредвиденная ошибка.'
+            'Сбой в работе программы: Во время подключения к эндпоинту {url}. '
+            'Параметры: headers = {headers} произошла ошибка.'
+            'Текст исключения: {text}'
         )
-    if response.status_code != (HTTPStatus.OK or HTTPStatus.BAD_REQUEST
-                                or HTTPStatus.UNAUTHORIZED):
-        logging.error('Ощибка ответа от API Практикума')
-        raise requests.HTTPError(
-            'Ошибка HTTP: {status_code}. Причина {reason}. '
-            'Текст ответа: {text}.'.format(**response)
+    if response.status_code != (HTTPStatus.OK):
+        raise NotOkStatusError(
+            'Ошибка HTTP: {status_code}. Параметры запроса: '
+            'headers = {headers}, params = {params}.'
         )
-    try:
-        logging.debug('Запрос к энпоинду API-сервиса выполнен успешно.')
-        return response.json()
-    except JSONDecodeError:
-        logging.error('Ошибка преобразования ответа API в json')
 
 
 def check_response(response):
     """Проверка ответа API на соотвествие документации."""
-    if not isinstance(response, dict):
-        raise TypeError('В ответе API тип данных не dict')
-    if not isinstance(response.get('homeworks'), list):
-        raise TypeError(
-            'В ответе API под ключом homeworks - тип данных не list')
     if 'homeworks' not in response:
-        raise EmptyResponseFromApi('Пришёл пустой ответ от API')
-    return (response.get('homeworks'))[0]
+        raise KeyError('Пришёл пустой ответ от API')
+
+    if not isinstance(response, dict):
+        data_type = type(response)
+        raise TypeError(
+            f'В ответе API тип данных не dict, a {data_type}.')
+
+    homeworks = response.get('homeworks')
+    if not isinstance(homeworks, list):
+        data_type = type(homeworks)
+        raise TypeError(
+            f'В ответе API под ключом homeworks тип данных не list, '
+            f'a {data_type}')
+
+    return homeworks
 
 
 def parse_status(homework):
     """Извлекает статус домашней работы."""
+    if 'status' not in homework:
+        raise KeyError('В ответе API домашнего задания нет ключа status')
     status = homework.get('status')
     if 'homework_name' not in homework:
-        logging.error('В ответе API домашнего задания нет ключа homework_name')
-        raise KeyError
-    if 'status' not in homework:
-        logging.error('В ответе API домашнего задания нет ключа status')
-        raise KeyError
-    if status is None:
-        logging.error('Статус домашней работы не найден в ответе API')
+        raise KeyError(
+            'В ответе API домашнего задания нет ключа homework_name')
     if status not in HOMEWORK_VERDICTS:
-        logging.error(
+        raise ValueError(
             f'Неожиданное принятое значение: {homework.get('status')}')
-        raise ValueError
-    homework_name = homework.get('homework_name')
-    verdict = HOMEWORK_VERDICTS.get(status)
-    return f'Изменился статус проверки работы "{homework_name}". {verdict}'
+    parameters = [homework.get('homework_name'), HOMEWORK_VERDICTS.get(status)]
+    return CHANGE_STATUS_PHRASE.format(**parameters)
 
 
 def main():
     """Основная логика работы бота."""
+    check_tokens()
     bot = TeleBot(token=TELEGRAM_TOKEN)
     timestamp = int(time.time())
-    check_tokens()
+    homeworks_status_dict = {}
 
     while True:
         try:
             response = get_api_answer(timestamp)
-            homework = check_response(response)
-            if homework is not None:
-                status = parse_status(homework)
-                send_message(bot, status)
-            timestamp = response.get('current_date')
+            homeworks = check_response(response)
+            if homeworks:
+                verdict = parse_status(homeworks[0])
+            else:
+                verdict = 'Нет новых статусов.'
+            if verdict != homeworks_status_dict.get('verdict'):
+                if send_message(bot, verdict):
+                    homeworks_status_dict['verdict'] = verdict
+                    timestamp = response.get('current_date', timestamp)
+            else:
+                logger.info(f'Нет изменений в статусе: {verdict}')
 
         except Exception as error:
             message = f'Сбой в работе программы: {error}'
-            send_message(bot, message)
+            logger.error(message)
+            if verdict != homeworks_status_dict.get('verdict'):
+                send_message(bot, message)
+                homeworks_status_dict['verdict'] = verdict
 
         finally:
             time.sleep(RETRY_PERIOD)
@@ -159,8 +162,7 @@ def main():
 if __name__ == '__main__':
     logging.basicConfig(
         level=logging.DEBUG,
-        filemode='w',
-        format='%(asctime)s, %(levelname)s, %(message)s'
+        format='%(asctime)s, %(levelname)s, %(message)s',
     )
     logger = logging.getLogger(__name__)
     handler = logging.StreamHandler(stream=sys.stdout)

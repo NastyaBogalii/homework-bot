@@ -1,4 +1,2 @@
-class EmptyResponseFromApi(Exception):
-    """Класс исключения для пустого ответа от API."""
-
-    pass
+class NotOkStatusError(Exception):
+    """Класс исключения ошибки статуса ответа от API."""
