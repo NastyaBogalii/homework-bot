@@ -36,9 +36,9 @@ CHANGE_STATUS_PHRASE = (
 def check_tokens():
     """Проверка доступа переменных окружения."""
     missing_variables = []
-    for variable in VARIABLES:
-        if not globals()[variable]:
-            missing_variables.append(variable)
+    for sometoken in VARIABLES:
+        if not globals()[sometoken]:
+            missing_variables.append(sometoken)
 
     if missing_variables:
         logging.critical(
@@ -89,6 +89,7 @@ def get_api_answer(timestamp):
             'Ошибка HTTP: {status_code}. Параметры запроса: '
             'headers = {headers}, params = {params}.'
         )
+    return response.json()
 
 
 def check_response(response):
@@ -123,7 +124,7 @@ def parse_status(homework):
         raise ValueError(
             f'Неожиданное принятое значение: {homework.get('status')}')
     parameters = [homework.get('homework_name'), HOMEWORK_VERDICTS.get(status)]
-    return CHANGE_STATUS_PHRASE.format(**parameters)
+    return CHANGE_STATUS_PHRASE.format(*parameters)
 
 
 def main():
