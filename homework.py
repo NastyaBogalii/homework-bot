@@ -106,12 +106,12 @@ def check_response(response):
     if not isinstance(response, dict):
         logging.error('В ответе API тип данных не dict')
         raise TypeError
-    if 'homeworks' not in response:
-        logging.error('Пришёл пустой ответ от API')
-        raise KeyError
     if not isinstance(homeworks, list):
         logging.error('В ответе API под ключом homeworks - тип данных не list')
         raise TypeError
+    if 'homeworks' not in response:
+        logging.error('Пришёл пустой ответ от API')
+        raise KeyError
     if len(homeworks) == 0:
         logging.debug('Обновления статуса домашней работы нет')
         pass
@@ -139,6 +139,7 @@ def main():
     """Основная логика работы бота."""
     bot = TeleBot(token=TELEGRAM_TOKEN)
     timestamp = int(time.time())
+    check_tokens()
 
     while True:
         try:
