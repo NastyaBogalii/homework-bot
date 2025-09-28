@@ -6,7 +6,7 @@ from http import HTTPStatus
 from json.decoder import JSONDecodeError
 
 import requests
-import telegram
+from telebot import TeleBot
 from dotenv import load_dotenv
 from exceptions import EmptyResponseFromApiError
 
@@ -62,10 +62,8 @@ def send_message(bot, message):
         logging.debug(f'Попытка отправки соoбщения: {message}')
         bot.send_message(TELEGRAM_CHAT_ID, message)
         logging.debug(f'Сообщение отправлено: {message}')
-        return True
-    except telegram.TelegramError as tg_error:
-        logging.error(f'Ошибка {tg_error} при отправке сообщения: {message}')
-        return False
+    except Exception as error:
+        logging.error(f'Ошибка {error} при отправке сообщения: {message}')
 
 
 def get_api_answer(timestamp):
@@ -140,7 +138,7 @@ def parse_status(homework):
 
 def main():
     """Основная логика работы бота."""
-    bot = telegram.Bot(token=TELEGRAM_TOKEN)
+    bot = TeleBot(token=TELEGRAM_TOKEN)
     timestamp = int(time.time())
 
     if not check_tokens():
