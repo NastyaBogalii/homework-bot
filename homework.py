@@ -5,6 +5,7 @@ import time
 from http import HTTPStatus
 from json.decoder import JSONDecodeError
 
+from exceptions import EmptyResponseFromApi
 import requests
 from telebot import TeleBot
 from dotenv import load_dotenv
@@ -104,14 +105,12 @@ def check_response(response):
     """Проверка ответа API на соотвествие документации."""
     homeworks = response.get('homeworks')
     if not isinstance(response, dict):
-        logging.error('В ответе API тип данных не dict')
-        raise TypeError
+        raise TypeError('В ответе API тип данных не dict')
     if not isinstance(homeworks, list):
-        logging.error('В ответе API под ключом homeworks - тип данных не list')
-        raise TypeError
+        raise TypeError(
+            'В ответе API под ключом homeworks - тип данных не list')
     if 'homeworks' not in response:
-        logging.error('Пришёл пустой ответ от API')
-        raise KeyError
+        raise EmptyResponseFromApi('Пришёл пустой ответ от API')
     else:
         return homeworks[0]
 
