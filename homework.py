@@ -103,16 +103,14 @@ def get_api_answer(timestamp):
 
 def check_response(response):
     """Проверка ответа API на соотвествие документации."""
-    homeworks = response.get('homeworks')
     if not isinstance(response, dict):
         raise TypeError('В ответе API тип данных не dict')
-    if not isinstance(homeworks, list):
+    if not isinstance(response.get('homeworks'), list):
         raise TypeError(
             'В ответе API под ключом homeworks - тип данных не list')
     if 'homeworks' not in response:
         raise EmptyResponseFromApi('Пришёл пустой ответ от API')
-    else:
-        return homeworks[0]
+    return (response.get('homeworks'))[0]
 
 
 def parse_status(homework):
