@@ -37,13 +37,11 @@ def check_tokens():
     """Проверка доступа переменных окружения."""
     missing_variables = []
     for token in VARIABLES:
-        for name, variable in globals()[token]:
-            if variable:
-                logging.debug(
-                    f'Переменная окружения {name} '
-                    f'= {variable} поступила корректно')
-            else:
-                missing_variables.append(name)
+        if globals()[token]:
+            logging.debug(
+                f'Переменная окружения {token} поступила корректно')
+        else:
+            missing_variables.append(token)
     if missing_variables:
         logging.critical(
             f'Отсутствуют обязательные переменные окружения: '
