@@ -5,7 +5,7 @@ import time
 from http import HTTPStatus
 import requests
 
-from exceptions import NotOkStatusError
+from exceptions import NotOkStatusError, NotJsonKeyError
 from telebot import TeleBot
 from dotenv import load_dotenv
 
@@ -97,7 +97,7 @@ def get_api_answer(timestamp):
 def check_response(response):
     """Проверка ответа API на соотвествие документации."""
     if 'homeworks' not in response:
-        raise KeyError('Пришёл пустой ответ от API')
+        raise NotJsonKeyError('Пришёл пустой ответ от API')
 
     if not isinstance(response, dict):
         data_type = type(response)
