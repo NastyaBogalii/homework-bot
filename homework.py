@@ -96,13 +96,13 @@ def get_api_answer(timestamp):
 
 def check_response(response):
     """Проверка ответа API на соотвествие документации."""
-    if 'homeworks' not in response:
-        raise NotJsonKeyError('Пришёл пустой ответ от API')
-
     if not isinstance(response, dict):
         data_type = type(response)
         raise TypeError(
             f'В ответе API тип данных не dict, a {data_type}.')
+
+    if 'homeworks' not in response:
+        raise NotJsonKeyError('Пришёл пустой ответ от API')
 
     homeworks = response.get('homeworks')
     if not isinstance(homeworks, list):
