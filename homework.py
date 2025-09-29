@@ -37,9 +37,13 @@ def check_tokens():
     """Проверка доступа переменных окружения."""
     missing_variables = []
     for token in VARIABLES:
-        if globals()[token] != token:
-            missing_variables.append(token)
-
+        for name, variable in globals()[token]:
+            if variable:
+                logging.debug(
+                    f'Переменная окружения {name} '
+                    f'= {variable} поступила корректно')
+            else:
+                missing_variables.append(name)
     if missing_variables:
         logging.critical(
             f'Отсутствуют обязательные переменные окружения: '
@@ -123,10 +127,11 @@ def parse_status(homework):
     if status not in HOMEWORK_VERDICTS:
         raise ValueError(
             f'Неожиданное принятое значение: {homework.get('status')}')
-    homework_name = homework.get('homework_name')
-    verdict = HOMEWORK_VERDICTS.get(status)
-    parameters = [homework_name, verdict]
-    return CHANGE_STATUS_PHRASE.format(*parameters)
+    parameters = {
+        'homework_name': homework.get('homework_name'),
+        'verdict': HOMEWORK_VERDICTS.get(status)
+    }
+    return CHANGE_STATUS_PHRASE.format(**parameters)
 
 
 def main():
