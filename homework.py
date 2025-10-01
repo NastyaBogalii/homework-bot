@@ -154,13 +154,13 @@ def parse_status(homework):
     """Извлекает статус домашней работы."""
     if 'status' not in homework:
         raise KeyError(NO_STATUS_KEY)
-    status = homework.get('status')
     if 'homework_name' not in homework:
         raise KeyError(NO_HOMEWORK_KEY)
+    status = homework.get('status')
     if status not in HOMEWORK_VERDICTS:
         raise ValueError(UNEXPECTED_ACCEPTANCE.format(status))
     return CHANGE_STATUS_PHRASE.format(
-        *[homework.get('homework_name'), HOMEWORK_VERDICTS.get(status)])
+        homework.get('homework_name'), HOMEWORK_VERDICTS.get('status'))
 
 
 def main():
