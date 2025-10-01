@@ -43,7 +43,7 @@ TRIAL_MASSAGE = 'Попытка отправки соoбщения: {message}'
 
 SUCCESSFUL_DEPARTURE = 'Сообщение отправлено: {message}'
 
-FAILED_DEPARTURE = 'Ошибка {error} при отправке сообщения: {message}'
+FAILED_DEPARTURE = 'Ошибка {error} при отправке сообщения'
 
 SENDING_REQUEST = (
     'Отправлен запрос API {url}. Параметры: headers = {headers}, '
@@ -103,7 +103,7 @@ def send_message(bot, message):
         logging.debug(SUCCESSFUL_DEPARTURE.format(message))
         return True
     except Exception as error:
-        logging.exception(FAILED_DEPARTURE.format(*[error, message]))
+        logging.error(FAILED_DEPARTURE.format(error))
         return False
 
 
@@ -129,7 +129,7 @@ def get_api_answer(timestamp):
         raise NotOkStatusError(
             HTTP_ERROR.format(response.status_code, **request_parametrs)
         )
-    if response.json()['errors']:
+    if response.error():
         raise JsonError(**response)
     if response.json()['code']:
         raise JsonError(**response)
