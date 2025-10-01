@@ -5,7 +5,7 @@ import time
 from http import HTTPStatus
 import requests
 
-from exceptions import NotOkStatusError, EmptyJsonError, JsonError
+from exceptions import NotOkStatusError, EmptyJsonError
 from telebot import TeleBot
 from dotenv import load_dotenv
 
