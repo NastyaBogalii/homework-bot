@@ -103,7 +103,7 @@ def send_message(bot, message):
         logging.debug(SUCCESSFUL_DEPARTURE.format(message))
         return True
     except Exception as error:
-        logging.exception(FAILED_DEPARTURE.format(error, message))
+        logging.exception(FAILED_DEPARTURE.format(*[error, message]))
         return False
 
 
@@ -129,7 +129,7 @@ def get_api_answer(timestamp):
         raise NotOkStatusError(
             HTTP_ERROR.format(response.status_code, **request_parametrs)
         )
-    if response.json()['error']:
+    if response.json()['errors']:
         raise JsonError(**response)
     if response.json()['code']:
         raise JsonError(**response)
@@ -185,7 +185,7 @@ def main():
 
         except Exception as error:
             error_message = FAILURE.format(error)
-            logging.exception(message)
+            logging.error(message)
             if (error_message != last_message
                     and send_message(bot, error_message)):
                 last_message = error_message
