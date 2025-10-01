@@ -43,7 +43,7 @@ TRIAL_MASSAGE = 'Попытка отправки соoбщения: {message}'
 
 SUCCESSFUL_DEPARTURE = 'Сообщение отправлено: {message}'
 
-FAILED_DEPARTURE = 'Ошибка {error} при отправке сообщения: {message}'
+FAILED_DEPARTURE = 'Ошибка {error} при отправке сообщения.'
 
 SENDING_REQUEST = (
     'Отправлен запрос API {url}. Параметры: headers = {headers}, '
@@ -103,8 +103,7 @@ def send_message(bot, message):
         logging.debug(SUCCESSFUL_DEPARTURE.format(message))
         return True
     except Exception as error:
-        logging.exception(FAILED_DEPARTURE.format(error=error,
-                                                  message=message))
+        logging.exception(FAILED_DEPARTURE.format(error=error))
         return False
 
 
