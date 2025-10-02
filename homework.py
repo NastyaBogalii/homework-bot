@@ -86,6 +86,7 @@ def get_api_answer(timestamp):
             'Текст исключения: статус ответа API не OK.'
             .format(response.status_code, **request_parametrs)
         )
+    return response.json()
 
 
 def check_response(response):
@@ -127,7 +128,7 @@ def parse_status(homework):
     return (
         f'Изменился статус проверки работы '
         f'"{homework.get('homework_name')}". '
-        f'{HOMEWORK_VERDICTS.get(homework.get('status'))}')
+        f'{HOMEWORK_VERDICTS.get(status)}')
 
 
 def main():
