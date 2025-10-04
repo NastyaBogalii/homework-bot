@@ -5,7 +5,7 @@ import time
 from http import HTTPStatus
 import requests
 
-from exceptions import NotOkStatusError, EmptyJsonError, JsonError
+from exceptions import NotOkStatusError, JsonRequestError
 from telebot import TeleBot
 from dotenv import load_dotenv
 
@@ -29,6 +29,59 @@ HOMEWORK_VERDICTS = {
 
 VARIABLES = ['PRACTICUM_TOKEN', 'TELEGRAM_CHAT_ID', 'TELEGRAM_TOKEN']
 
+NO_VARIABLES = (
+    'Отсутствуют обязательные переменные окружения: {missing_variables}'
+)
+
+PROGRAMM_STOP_WORK = (
+    'Программа принудительно остановила работу из-за отсутствия '
+    'обязательных переменных окружния: {missing_variables}'
+)
+
+SENDING_ATTEMP = 'Попытка отправки соoбщения: {0}'
+
+SUCCESSFUL_SENDING = 'Сообщение отправлено: {0}'
+
+FAILED_SENDING = 'Ошибка {0} при отправке сообщения: {1}'
+
+SENDING_REQUEST = (
+    'Отправлен запрос API {url}. Параметры: headers = {headers}, '
+    'params = {params}.')
+
+CONNECTION_ERROR = (
+    'Сбой в работе программы: Во время подключения к эндпоинту {url}. '
+    'Параметры: headers = {headers}, params = {params} произошла '
+    'ошибка. Текст исключения: не удаётся установить соединение с '
+    'сервером.'
+)
+
+HTTP_ERROR = (
+    'Ошибка HTTP: {status_code} при запросе к эндпоинту: {url}. '
+    'Параметры запроса: headers = {headers}, params = {params}. '
+    'Текст исключения: статус ответа API не OK.'
+)
+
+API_NOT_DICT = 'В ответе API тип данных не dict, a {0}'
+
+KEY_NOT_LIST = (
+    'В ответе API под ключом homeworks тип данных не list, a {0}')
+
+WRONG_RESPONSE = 'Пришёл ответ от API не содержащий ключа homeworks'
+
+NO_STATUS_KEY = 'В ответе API домашнего задания нет ключа status'
+
+NO_HOMEWORK_NAME_KEY = 'В ответе API домашнего задания нет ключа homework_name'
+
+UNEXPECTED_VALUE = 'Неожиданное принятое значение: {0}'
+
+CHANGED_STATUS = 'Изменился статус проверки работы "{0}". {1} '
+
+NO_NEW_STATUS = 'Отсутствуют новые статусы домашних работ.'
+
+CURRENT_STATUS = 'Текущий статус домашней работы: {0}'
+
+PROGRAM_MALFUNCTION = 'Сбой в работе программы: {0}'
+
 
 def check_tokens():
     """Проверка доступа переменных окружения."""
@@ -36,24 +89,22 @@ def check_tokens():
 
     if missing_variables:
         logging.critical(
-            f'Отсутствуют обязательные переменные окружения: '
-            f'{*missing_variables, }'
+            NO_VARIABLES.format(missing_variables)
         )
         raise ValueError(
-            f'Программа принудительно остановила работу из-за отсутствия '
-            f'обязательных переменных окружния: {*missing_variables, }'
+            PROGRAMM_STOP_WORK.format(missing_variables)
         )
 
 
 def send_message(bot, message):
     """Отправка сообщений в чат Telegram."""
     try:
-        logging.debug(f'Попытка отправки соoбщения: {message}')
+        logging.debug(SENDING_ATTEMP.format(message))
         bot.send_message(TELEGRAM_CHAT_ID, message)
-        logging.debug(f'Сообщение отправлено: {message}')
+        logging.debug(SUCCESSFUL_SENDING.format(message))
         return True
     except Exception as error:
-        logging.error(error, exc_info=True)
+        logging.error(FAILED_SENDING.format(error, message), exc_info=True)
         return False
 
 
@@ -66,25 +117,26 @@ def get_api_answer(timestamp):
     }
 
     logging.debug(
-        'Отправлен запрос API {url}. Параметры: headers = {headers}, '
-        'params = {params}.'.format(**request_parametrs)
+        SENDING_REQUEST.format(**request_parametrs)
     )
 
     try:
         response = requests.get(**request_parametrs)
     except requests.RequestException:
         raise ConnectionError(
-            'Сбой в работе программы: Во время подключения к эндпоинту {url}. '
-            'Параметры: headers = {headers}, params = {params} произошла '
-            'ошибка. Текст исключения: не удаётся установить соединение с '
-            'сервером.'.format(**request_parametrs)
+            CONNECTION_ERROR.format(**request_parametrs)
         )
     if response.status_code != HTTPStatus.OK:
         raise NotOkStatusError(
-            'Ошибка HTTP: {status_code} при запросе к эндпоинту: {url}. '
-            'Параметры запроса: headers = {headers}, params = {params}. '
-            'Текст исключения: статус ответа API не OK.'
-            .format(response.status_code, **request_parametrs)
+            HTTP_ERROR.format(response.status_code, **request_parametrs)
+        )
+    if 'code' in response:
+        raise JsonRequestError(
+            f'Проблема: '
+            f'{response.get('message') or response.get('error')}')
+    if 'error' in response:
+        raise JsonRequestError(
+            f'Проблема: {response.get('error')}'
         )
     return response.json()
 
@@ -92,43 +144,30 @@ def get_api_answer(timestamp):
 def check_response(response):
     """Проверка ответа API на соотвествие документации."""
     if not isinstance(response, dict):
-        raise TypeError(
-            f'В ответе API тип данных не dict, a {type(response)}')
+        raise TypeError(API_NOT_DICT.format(type(response)))
 
     if 'homeworks' not in response:
-        raise EmptyJsonError('Пришёл пустой ответ от API')
-    if 'code' in response:
-        raise JsonError(
-            f'Проблема: '
-            f'{response.get('message') or response.get('error')}')
-    if 'error' in response:
-        raise JsonError(
-            f'Проблема: {response.get('error')}'
-        )
+        raise KeyError(WRONG_RESPONSE)
 
     homeworks = response['homeworks']
     if not isinstance(homeworks, list):
         raise TypeError(
-            f'В ответе API под ключом homeworks тип данных не list, '
-            f'a {(type(homeworks))}')
+            KEY_NOT_LIST.format(type(homeworks)))
     return homeworks
 
 
 def parse_status(homework):
     """Извлекает статус домашней работы."""
     if 'status' not in homework:
-        raise KeyError('В ответе API домашнего задания нет ключа status')
+        raise KeyError(NO_STATUS_KEY)
     if 'homework_name' not in homework:
-        raise KeyError(
-            'В ответе API домашнего задания нет ключа homework_name')
+        raise KeyError(NO_HOMEWORK_NAME_KEY)
     status = homework['status']
     if status not in HOMEWORK_VERDICTS:
-        raise ValueError(
-            f'Неожиданное принятое значение: {status}')
+        raise ValueError(UNEXPECTED_VALUE.format(status))
     return (
-        f'Изменился статус проверки работы '
-        f'"{homework.get('homework_name')}". '
-        f'{HOMEWORK_VERDICTS.get(status)}')
+        CHANGED_STATUS.format(homework['homework_name'],
+                              HOMEWORK_VERDICTS.get(status)))
 
 
 def main():
@@ -143,16 +182,16 @@ def main():
             response = get_api_answer(timestamp)
             homeworks = check_response(response)
             if not homeworks:
-                logging.debug('Отсутствуют новые статусы домашних работ.')
+                logging.debug(NO_NEW_STATUS)
                 continue
             message = parse_status(homeworks[0])
-            logging.debug('Текущий статус домашней работы: {message}')
+            logging.debug(CURRENT_STATUS.format(message))
             if message != last_message and send_message(bot, message):
                 last_message = message
                 timestamp = response.get('current_date', timestamp)
 
         except Exception as error:
-            error_message = f'Сбой в работе программы: {error}'
+            error_message = PROGRAM_MALFUNCTION.format(error)
             logging.error(message)
             if (error_message != last_message
                     and send_message(bot, error_message)):
@@ -168,8 +207,7 @@ if __name__ == '__main__':
         format='%(asctime)s, %(levelname)s, %(message)s',
         handlers=[
             logging.StreamHandler(sys.stdout),
-            logging.FileHandler(__file__ + '.log', encoding='utf-8'),
+            logging.FileHandler(f'{__file__}.log', encoding='utf-8'),
         ]
     )
-    logger = logging.getLogger(__name__)
     main()
