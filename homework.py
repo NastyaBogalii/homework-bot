@@ -89,10 +89,10 @@ def check_tokens():
 
     if missing_variables:
         logging.critical(
-            NO_VARIABLES.format(missing_variables)
+            NO_VARIABLES.format(missing_variables=missing_variables)
         )
         raise ValueError(
-            PROGRAMM_STOP_WORK.format(missing_variables)
+            PROGRAMM_STOP_WORK.format(missing_variables=missing_variables)
         )
 
 
