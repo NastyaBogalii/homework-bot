@@ -51,7 +51,7 @@ SENDING_REQUEST = (
 CONNECTION_ERROR = (
     'Сбой в работе программы: Во время подключения к эндпоинту {url}. '
     'Параметры: headers = {headers}, params = {params} произошла '
-    'ошибка. Текст исключения: {text}'
+    'ошибка. Произошла ошибка: {text}'
 )
 
 STATUS_CODE_ERROR = (
@@ -123,9 +123,9 @@ def get_api_answer(timestamp):
 
     try:
         response = requests.get(**request_parametrs)
-    except requests.RequestException:
+    except requests.RequestException as error:
         raise ConnectionError(
-            CONNECTION_ERROR.format(text=response.text, **request_parametrs)
+            CONNECTION_ERROR.format(text=error, **request_parametrs)
         )
     if response.status_code != HTTPStatus.OK:
         raise NotOkStatusError(
