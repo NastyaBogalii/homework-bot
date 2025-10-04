@@ -158,7 +158,7 @@ def parse_status(homework):
     if status not in HOMEWORK_VERDICTS:
         raise ValueError(UNEXPECTED_VALUE.format(status))
     return (
-        CHANGED_STATUS.format(homework['homework_name'],
+        CHANGED_STATUS.format(homework.get('homework_name'),
                               HOMEWORK_VERDICTS.get(status)))
 
 
