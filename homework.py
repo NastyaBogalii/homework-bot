@@ -74,7 +74,7 @@ NO_HOMEWORK_NAME_KEY = 'В ответе API домашнего задания н
 
 UNEXPECTED_VALUE = 'Неожиданное принятое значение: {0}'
 
-CHANGED_STATUS = 'Изменился статус проверки работы "{0}". {1} '
+CHANGED_STATUS = 'Изменился статус проверки работы "{0}". {1}'
 
 NO_NEW_STATUS = 'Отсутствуют новые статусы домашних работ.'
 
@@ -158,8 +158,8 @@ def parse_status(homework):
     if status not in HOMEWORK_VERDICTS:
         raise ValueError(UNEXPECTED_VALUE.format(status))
     return (
-        CHANGED_STATUS.format(homework.get('homework_name'),
-                              HOMEWORK_VERDICTS.get(status)))
+        CHANGED_STATUS.format(
+            (homework['homework_name']), (HOMEWORK_VERDICTS.get(status))))
 
 
 def main():
