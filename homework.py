@@ -30,12 +30,12 @@ HOMEWORK_VERDICTS = {
 VARIABLES = ['PRACTICUM_TOKEN', 'TELEGRAM_CHAT_ID', 'TELEGRAM_TOKEN']
 
 NO_VARIABLES = (
-    'Отсутствуют обязательные переменные окружения: {missing_variables}'
+    'Отсутствуют обязательные переменные окружения: {0}'
 )
 
 PROGRAMM_STOP_WORK = (
     'Программа принудительно остановила работу из-за отсутствия '
-    'обязательных переменных окружния: {missing_variables}'
+    'обязательных переменных окружния: {0}'
 )
 
 SENDING_ATTEMP = 'Попытка отправки соoбщения: {0}'
