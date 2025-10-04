@@ -5,7 +5,7 @@ import time
 from http import HTTPStatus
 import requests
 
-from exceptions import NotOkStatusError, JsonRequestError
+from exceptions import NotOkStatusError
 from telebot import TeleBot
 from dotenv import load_dotenv
 
@@ -129,14 +129,6 @@ def get_api_answer(timestamp):
     if response.status_code != HTTPStatus.OK:
         raise NotOkStatusError(
             HTTP_ERROR.format(response.status_code, **request_parametrs)
-        )
-    if 'code' in response:
-        raise JsonRequestError(
-            f'Проблема: '
-            f'{response.get('message') or response.get('error')}')
-    if 'error' in response:
-        raise JsonRequestError(
-            f'Проблема: {response.get('error')}'
         )
     return response.json()
 
