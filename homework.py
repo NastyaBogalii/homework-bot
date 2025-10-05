@@ -135,9 +135,9 @@ def get_api_answer(timestamp):
         )
     data_json = response.json()
     if 'code' in data_json:
-        raise JsonRequestError()
-    if 'error in data_json':
-        raise JsonRequestError()
+        raise JsonRequestError(f'Проблема: {data_json['message']}')
+    if 'error' in data_json:
+        raise JsonRequestError(f'Проблема: {data_json['message']}')
     return data_json
 
 
