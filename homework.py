@@ -133,13 +133,14 @@ def get_api_answer(timestamp):
                 status_code=response.status_code, text=response.reason,
                 **request_parametrs)
         )
-    if response['code']:
+    data_json = response.json()
+    if data_json['code']:
         raise JsonRequestError(
             f'Проблема: '
-            f'{response.get('message') or response.get('error')}')
-    if response['error']:
+            f'{data_json['message'] or data_json['error']}')
+    if data_json['error']:
         raise JsonRequestError(
-            f'Проблема: {response.get('error')}'
+            f'Проблема: {data_json['error']}'
         )
 
     return response.json()
