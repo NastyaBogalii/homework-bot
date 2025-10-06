@@ -142,6 +142,7 @@ def get_api_answer(timestamp):
             raise JsonRequestError(
                 JSON_REQUEST_ERROR.format(
                     problem=data_json['code'], **request_parametrs))
+    return data_json
 
 
 def check_response(response):
