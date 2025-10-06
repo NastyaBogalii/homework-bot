@@ -3,11 +3,11 @@ import os
 import sys
 import time
 from http import HTTPStatus
-import requests
 
-from exceptions import NotOkStatusError, JsonRequestError
-from telebot import TeleBot
+import requests
 from dotenv import load_dotenv
+from exceptions import JsonRequestError, NotOkStatusError
+from telebot import TeleBot
 
 load_dotenv()
 
@@ -57,7 +57,6 @@ CONNECTION_ERROR = (
 STATUS_CODE_ERROR = (
     'Получен статус: {status_code} при запросе к эндпоинту: {url}.'
     ' Параметры запроса: headers = {headers}, params = {params}. '
-    'Текст исключения: {text}.'
 )
 
 API_NOT_DICT = 'В ответе API тип данных не dict, a {type}'
@@ -81,6 +80,12 @@ NO_NEW_STATUS = 'Отсутствуют новые статусы домашни
 CURRENT_STATUS = 'Текущий статус домашней работы: {message}'
 
 PROGRAM_MALFUNCTION = 'Сбой в работе программы: {message}'
+
+JSON_REQUEST_ERROR = (
+    'Проблема: {problem}'
+    'Параметры запроса к эндпоинту {url}: '
+    'headers = {headers}, params = {params}.'
+)
 
 
 def check_tokens():
@@ -130,15 +135,13 @@ def get_api_answer(timestamp):
     if response.status_code != HTTPStatus.OK:
         raise NotOkStatusError(
             STATUS_CODE_ERROR.format(
-                status_code=response.status_code, text=response.reason,
-                **request_parametrs)
-        )
+                status_code=response.status_code, **request_parametrs))
     data_json = response.json()
-    if 'code' in data_json:
-        raise JsonRequestError(f'Проблема: {data_json['message']}')
-    if 'error' in data_json:
-        raise JsonRequestError(f'Проблема: {data_json['message']}')
-    return data_json
+    for name in ('code', 'error'):
+        if name in data_json:
+            raise JsonRequestError(
+                JSON_REQUEST_ERROR.format(
+                    problem=data_json['code'], **request_parametrs))
 
 
 def check_response(response):
